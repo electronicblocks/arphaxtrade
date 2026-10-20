@@ -1,2 +1,2 @@
 # arphaxtrade
-This is aphaxtrade. closed sorce
+This is aphaxtrade. closed source
