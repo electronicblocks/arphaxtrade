@@ -1,0 +1,6 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { createSession, sessionCookieName, sessionTtlSeconds } from "@/lib/session";
+export const runtime = "nodejs";
+function equal(a: string, b: string) { const x=createHmac("sha256","arphax-login").update(a).digest(); const y=createHmac("sha256","arphax-login").update(b).digest(); return timingSafeEqual(x,y); }
+export async function POST(req: NextRequest) { const email=process.env.TEST_USER_EMAIL; const password=process.env.TEST_USER_PASSWORD; const secret=process.env.SESSION_SECRET; if(!email||!password||!secret||secret.length<32) return NextResponse.json({error:"Test login is not configured on the server."},{status:503}); const body=await req.json().catch(()=>({})); const e=String(body.email||"").trim().toLowerCase(); const p=String(body.password||""); if(!equal(e,email.toLowerCase())||!equal(p,password)) return NextResponse.json({error:"Email or password is incorrect."},{status:401}); const res=NextResponse.json({ok:true}); res.cookies.set(sessionCookieName,createSession(email.toLowerCase()),{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:sessionTtlSeconds}); return res; }
