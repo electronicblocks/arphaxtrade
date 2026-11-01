@@ -1,0 +1,22 @@
+Metadata-Version: 2.4
+Name: arphaxtrade
+Version: 0.1.0
+Summary: Research-first Indian equity swing-trading platform (paper-only)
+Requires-Python: >=3.10
+Requires-Dist: pandas<3,>=2.0
+Requires-Dist: numpy<3,>=1.24
+Requires-Dist: scikit-learn<2,>=1.3
+Requires-Dist: joblib<2,>=1.3
+Requires-Dist: pydantic<3,>=2
+Requires-Dist: fastapi<1,>=0.110
+Requires-Dist: uvicorn<1,>=0.27
+Requires-Dist: pyyaml<7,>=6
+Provides-Extra: test
+Requires-Dist: pytest<10,>=8; extra == "test"
+Requires-Dist: httpx<1,>=0.27; extra == "test"
+Provides-Extra: databricks
+Requires-Dist: delta-spark<5,>=3; extra == "databricks"
+Requires-Dist: pyspark<5,>=3.5; extra == "databricks"
+Requires-Dist: mlflow<4,>=2.10; extra == "databricks"
+Provides-Extra: market
+Requires-Dist: kiteconnect<6,>=5; extra == "market"

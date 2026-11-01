@@ -19,3 +19,6 @@ arphax = "arphaxtrade.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["arphaxtrade*"]
+
+[tool.databricks.environment]
+environment_version = '6'
