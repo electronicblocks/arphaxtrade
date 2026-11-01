@@ -1,16 +1,137 @@
 "use client";
-import {useEffect,useState} from "react";
-import {Activity,ArrowUpRight,BarChart3,Bell,Database,LayoutDashboard,LogOut,RefreshCw,Search,ShieldCheck,Wallet} from "lucide-react";
-type Data={configured:boolean;table?:string;columns:{name:string;type:string}[];rows:unknown[][];fetchedAt?:string;message?:string;error?:string};
-function Brand({large=false}:{large?:boolean}){return <div className={large?"brand brand-large":"brand"}><img src="/arphaxtrade-logo.svg" alt="ArphaxTrade"/></div>}
-export default function Home(){
- const [auth,setAuth]=useState(false),[checking,setChecking]=useState(true),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[error,setError]=useState(""),[data,setData]=useState<Data|null>(null),[loading,setLoading]=useState(false),[search,setSearch]=useState(""),[tab,setTab]=useState("Overview");
- async function refresh(){setLoading(true);try{const r=await fetch("/api/forecasts",{cache:"no-store"});if(r.status===401){setAuth(false);return;}setData(await r.json());}catch{setData({configured:false,columns:[],rows:[],message:"Unable to reach dashboard API."});}finally{setLoading(false);}}
- useEffect(()=>{fetch("/api/auth/session").then(r=>r.json()).then(s=>{setAuth(!!s.authenticated);setChecking(false);if(s.authenticated)void refresh();}).catch(()=>setChecking(false));},[]);
- async function login(e:React.FormEvent){e.preventDefault();setError("");const r=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});const j=await r.json();if(!r.ok){setError(j.error||"Login failed");return;}setAuth(true);setPassword("");void refresh();}
- async function logout(){await fetch("/api/auth/logout",{method:"POST"});setAuth(false);setData(null);}
- const rows=(data?.rows||[]).filter(row=>!search||row.some(v=>String(v??"").toLowerCase().includes(search.toLowerCase())));
- if(checking)return <main className="center">Loading ArphaxTrade…</main>;
- if(!auth)return <main className="login"><section className="loginbox"><Brand large/><p className="eyebrow">PRIVATE TEST ENVIRONMENT</p><h1>Trade with a<br/><em>clearer signal.</em></h1><p className="muted">A focused research workspace for Indian-equity swing trading. Sign in to continue.</p><form onSubmit={login}><label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="test@arphaxtrade.com"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Test password"/></label>{error&&<p className="error">{error}</p>}<button className="primary">Enter dashboard <ArrowUpRight size={16}/></button></form><div className="loginfoot"><span>● PAPER MODE ONLY</span><span>Secure 8-hour session</span></div></section><aside className="art"><p className="eyebrow">BUILT FOR DISCIPLINED RESEARCH</p><h2>The edge is<br/>in the <em>process.</em></h2><p className="artcopy">Less noise. Better context.<br/>A repeatable way to review every signal.</p><div className="artfoot">01 / SIGNALS　　02 / RISK　　03 / REVIEW</div></aside></main>;
- return <main className="app"><aside className="side"><Brand/><p className="eyebrow">WORKSPACE</p>{[["Overview",LayoutDashboard],["Forecasts",BarChart3],["Paper portfolio",Wallet],["Model health",Activity]].map(([n,I]:any)=><button className={"nav "+(tab===n?"selected":"")} onClick={()=>setTab(n)} key={n}><I size={17}/>{n}</button>)}<div className="sidebottom"><p>● Test workspace active</p><div className="user"><b>TU</b><span>Test User<small>Paper account</small></span><button onClick={logout} title="Sign out"><LogOut size={16}/></button></div></div></aside><section className="main"><header><span>Workspace <i>/</i> {tab}</span><div className="right"><span className="pill">● PAPER TRADING</span><Bell size={17}/><b className="avatar">TU</b></div></header><article><div className="heading"><div><p className="eyebrow">INDIA EQUITIES　·　RESEARCH WORKSPACE</p><h1>{tab==="Overview"?"Market overview":tab}</h1><p className="muted">Your daily view of signals, model outputs and portfolio risk.</p></div><button className="refresh" onClick={()=>void refresh()} disabled={loading}><RefreshCw size={15}/>{loading?"Refreshing":"Refresh data"}</button></div><div className="notice"><ShieldCheck size={16}/> <span><b>Paper trading only.</b> No live orders, broker connection, or investment advice.</span></div><div className="metrics"><div><small>FORECAST ROWS</small><strong>{data?.configured?data.rows.length:"—"}</strong><p>Latest records returned</p></div><div><small>DATA SOURCE</small><strong className="word">{data?.configured?"Databricks":"Pending"}</strong><p>{data?.table||"Forecast table not connected"}</p></div><div><small>MODEL STATUS</small><strong className="word">{data?.configured?"Connected":"Awaiting data"}</strong><p>Read-only forecast feed</p></div><div><small>LAST REFRESH</small><strong className="word">{data?.fetchedAt?new Date(data.fetchedAt).toLocaleTimeString("en-IN"):"—"}</strong><p>{data?.fetchedAt?new Date(data.fetchedAt).toLocaleString("en-IN"):"Not connected"}</p></div></div><div className="tablehead"><div><h2>Forecast output</h2><p>Actual columns and records from your configured Unity Catalog table.</p></div><label className="search"><Search size={15}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search outputs…"/></label></div>{data?.error?<div className="empty"><Database/><h3>Forecast query needs attention</h3><p>{data.error}</p></div>:!data?.configured?<div className="empty"><Database/><h3>Connect your forecast output</h3><p>{data?.message||"Configure Databricks credentials and ARPHAX_FORECAST_TABLE in Vercel to display real model outputs. No sample predictions are fabricated."}</p><code>ARPHAX_FORECAST_TABLE</code></div>:!rows.length?<div className="empty"><BarChart3/><h3>No forecast rows found</h3><p>The table is reachable but no matching records were returned.</p></div>:<div className="tablewrap"><table><thead><tr>{data.columns.map(c=><th key={c.name}>{c.name.replaceAll("_"," ")}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j}>{typeof v==="number"?v.toLocaleString("en-IN",{maximumFractionDigits:3}):String(v??"—")}</td>)}</tr>)}</tbody></table></div>}<footer><span>🔒 Secure test workspace</span><span>ArphaxTrade · Research build 0.2</span></footer></article></section></main>;
+
+import { useEffect, useMemo, useState } from "react";
+import { Activity, ArrowDownRight, ArrowUpRight, BarChart3, Bell, ChevronDown, CircleHelp, Database, LayoutDashboard, LogOut, RefreshCw, Search, ShieldCheck, SlidersHorizontal, Wallet } from "lucide-react";
+
+type Data = { configured: boolean; table?: string; columns: { name: string; type: string }[]; rows: unknown[][]; fetchedAt?: string; message?: string; error?: string };
+const navItems = [{ name: "Overview", icon: LayoutDashboard }, { name: "Forecasts", icon: BarChart3 }, { name: "Paper portfolio", icon: Wallet }, { name: "Model health", icon: Activity }];
+
+function Brand({ compact = false }: { compact?: boolean }) {
+  return <div className={compact ? "brand brand-compact" : "brand"}><img src="/arphaxtrade-logo.svg" alt="ArphaxTrade" /></div>;
+}
+
+export default function Home() {
+  const [auth, setAuth] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [data, setData] = useState<Data | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
+  const [tab, setTab] = useState("Overview");
+
+  async function refresh() {
+    setLoading(true);
+    try {
+      const response = await fetch("/api/forecasts", { cache: "no-store" });
+      if (response.status === 401) { setAuth(false); return; }
+      setData(await response.json());
+    } catch {
+      setData({ configured: false, columns: [], rows: [], message: "Unable to reach the dashboard API. Please try again." });
+    } finally { setLoading(false); }
+  }
+
+  useEffect(() => {
+    fetch("/api/auth/session").then(r => r.json()).then(s => {
+      setAuth(!!s.authenticated); setChecking(false);
+      if (s.authenticated) void refresh();
+    }).catch(() => setChecking(false));
+  }, []);
+
+  async function login(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError("");
+    try {
+      const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+      const result = await response.json();
+      if (!response.ok) { setError(result.error || "We couldn't sign you in. Check your details and try again."); return; }
+      setAuth(true); setPassword(""); void refresh();
+    } catch { setError("Unable to connect. Please try again in a moment."); }
+  }
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setAuth(false); setData(null);
+  }
+
+  const rows = useMemo(() => (data?.rows || []).filter(row => !search || row.some(value => String(value ?? "").toLowerCase().includes(search.toLowerCase()))), [data, search]);
+
+  if (checking) return <main className="loading-screen"><Brand /><span className="loading-dot" />Preparing your workspace</main>;
+
+  if (!auth) return (
+    <main className="auth-screen">
+      <section className="auth-panel">
+        <Brand />
+        <div className="auth-copy">
+          <span className="overline">YOUR PRIVATE RESEARCH SPACE</span>
+          <h1>Clarity over<br /><span>market noise.</span></h1>
+          <p>A considered workspace for researching Indian equities, reviewing model signals and managing risk with discipline.</p>
+        </div>
+        <form className="auth-form" onSubmit={login}>
+          <label>Email address<input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="username" placeholder="you@example.com" /></label>
+          <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} required autoComplete="current-password" placeholder="Enter your password" /></label>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <button className="button-primary" type="submit">Sign in <ArrowUpRight size={16} /></button>
+        </form>
+        <div className="auth-foot"><span><ShieldCheck size={14} /> Private &amp; encrypted session</span><span>Paper mode only</span></div>
+      </section>
+      <aside className="auth-art">
+        <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
+        <div className="art-caption"><span className="overline">ARPHAXTRADE / RESEARCH TERMINAL</span><h2>Make every<br />decision <i>intentional.</i></h2><p>Research first. Risk always. Execution only when the evidence is clear.</p></div>
+        <div className="art-index"><span>01 &nbsp; SIGNAL</span><span>02 &nbsp; CONTEXT</span><span>03 &nbsp; DISCIPLINE</span></div>
+      </aside>
+    </main>
+  );
+
+  return (
+    <main className="app-shell">
+      <aside className="sidebar">
+        <Brand />
+        <div className="sidebar-label">WORKSPACE</div>
+        <nav aria-label="Main navigation">
+          {navItems.map(({ name, icon: Icon }) => <button key={name} className={tab === name ? "nav-item active" : "nav-item"} onClick={() => setTab(name)}><Icon size={17} strokeWidth={1.8} /><span>{name}</span>{tab === name && <span className="nav-indicator" />}</button>)}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="environment"><span className="status-dot" /><div><b>Test environment</b><small>Paper trading enabled</small></div></div>
+          <div className="profile-row"><div className="profile-avatar">AT</div><div className="profile-copy"><b>Test account</b><small>Private workspace</small></div><button className="icon-button" onClick={logout} aria-label="Sign out" title="Sign out"><LogOut size={16} /></button></div>
+        </div>
+      </aside>
+
+      <section className="main-area">
+        <header className="topbar">
+          <div className="breadcrumb">ArphaxTrade <span>/</span> <b>{tab}</b></div>
+          <div className="topbar-actions"><span className="mode-chip"><span className="status-dot" /> PAPER MODE</span><button className="icon-button" aria-label="Help" title="Help"><CircleHelp size={17} /></button><button className="icon-button notification" aria-label="Notifications" title="Notifications"><Bell size={17} /></button><div className="top-avatar">AT</div></div>
+        </header>
+
+        <div className="content">
+          <section className="page-intro">
+            <div><div className="overline">INDIA EQUITIES <span>·</span> RESEARCH WORKSPACE</div><h1>{tab === "Overview" ? "Good morning." : tab}</h1><p>Your research, signals and portfolio context — in one place.</p></div>
+            <button className="button-secondary" onClick={() => void refresh()} disabled={loading}><RefreshCw size={15} className={loading ? "spin" : ""} />{loading ? "Refreshing" : "Refresh data"}</button>
+          </section>
+
+          <div className="safety-banner"><ShieldCheck size={17} /><span><b>Paper trading environment</b><span> — read-only research. No live orders or broker execution.</span></span><span className="banner-tag">SAFE MODE</span></div>
+
+          <section className="section-block">
+            <div className="section-heading"><div><h2>At a glance</h2><p>Live status of your connected research pipeline.</p></div><span className="subtle-label">WORKSPACE STATUS</span></div>
+            <div className="stat-grid">
+              <div className="stat-card"><div className="stat-top"><span>FORECAST RECORDS</span><BarChart3 size={17} /></div><strong>{data?.configured ? data.rows.length.toLocaleString("en-IN") : "—"}</strong><small>{data?.configured ? "Rows returned from source" : "Awaiting data connection"}</small></div>
+              <div className="stat-card"><div className="stat-top"><span>DATA CONNECTION</span><Database size={17} /></div><strong className="stat-word">{data?.configured ? "Connected" : "Not connected"}</strong><small>{data?.table || "Forecast table not configured"}</small></div>
+              <div className="stat-card"><div className="stat-top"><span>MODEL FEED</span><Activity size={17} /></div><strong className="stat-word">{data?.configured ? "Available" : "Pending"}</strong><small>Read-only forecast feed</small></div>
+              <div className="stat-card"><div className="stat-top"><span>LAST UPDATED</span><RefreshCw size={17} /></div><strong className="stat-word">{data?.fetchedAt ? new Date(data.fetchedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "—"}</strong><small>{data?.fetchedAt ? new Date(data.fetchedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "No refresh recorded"}</small></div>
+            </div>
+          </section>
+
+          <section className="section-block output-section">
+            <div className="section-heading output-heading"><div><h2>Forecast output</h2><p>Model results from your configured Unity Catalog table.</p></div><div className="table-actions"><label className="search-box"><Search size={16} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search records" /></label><button className="filter-button" aria-label="Filter records" title="Filter records"><SlidersHorizontal size={16} /></button></div></div>
+            {data?.error ? <div className="empty-state"><div className="empty-icon"><Database size={22} /></div><h3>We couldn't load the forecast table</h3><p>{data.error}</p><button className="button-secondary" onClick={() => void refresh()}>Try again</button></div>
+              : !data?.configured ? <div className="empty-state"><div className="empty-icon"><Database size={22} /></div><h3>Your research feed is not connected yet</h3><p>Connect the Databricks forecast table to see real model outputs here. This workspace deliberately shows no sample or invented predictions.</p><code>ARPHAX_FORECAST_TABLE</code></div>
+              : !rows.length ? <div className="empty-state"><div className="empty-icon"><BarChart3 size={22} /></div><h3>No matching forecast records</h3><p>The source is connected, but there are no records matching this view.</p></div>
+              : <div className="table-container"><table><thead><tr>{data.columns.map(column => <th key={column.name}>{column.name.replaceAll("_", " ")}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index}>{row.map((value, cell) => <td key={cell}>{typeof value === "number" ? value.toLocaleString("en-IN", { maximumFractionDigits: 3 }) : String(value ?? "—")}</td>)}</tr>)}</tbody></table></div>}
+          </section>
+
+          <footer className="page-footer"><span>ArphaxTrade <i>·</i> Research terminal</span><span><ShieldCheck size={13} /> Secure test workspace <i>·</i> Build 0.3</span></footer>
+        </div>
+      </section>
+    </main>
+  );
 }
