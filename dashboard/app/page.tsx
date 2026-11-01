@@ -158,6 +158,34 @@ export default function Home() {
           <aside className="login-aside">
             <div className="aside-orbit orbit-one" />
             <div className="aside-orbit orbit-two" />
+            <div className="login-art" aria-hidden="true">
+              <div className="art-glow" />
+              <svg viewBox="0 0 520 300" role="presentation">
+                <defs>
+                  <linearGradient id="signalLine" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stopColor="#8bc9a0" stopOpacity=".08" />
+                    <stop offset=".55" stopColor="#a8e5b8" stopOpacity=".95" />
+                    <stop offset="1" stopColor="#e0f5e5" stopOpacity=".3" />
+                  </linearGradient>
+                  <linearGradient id="signalFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#9bd8aa" stopOpacity=".22" />
+                    <stop offset="1" stopColor="#9bd8aa" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <g className="art-grid">
+                  <path d="M20 50H500M20 110H500M20 170H500M20 230H500" />
+                  <path d="M80 25V265M180 25V265M280 25V265M380 25V265M480 25V265" />
+                </g>
+                <path className="art-area" d="M20 210 C65 205 75 170 112 184 S164 210 202 157 S260 170 294 125 S355 145 385 91 S444 100 500 43 L500 265 L20 265Z" />
+                <path className="art-line" d="M20 210 C65 205 75 170 112 184 S164 210 202 157 S260 170 294 125 S355 145 385 91 S444 100 500 43" />
+                <circle className="art-point" cx="385" cy="91" r="5" />
+                <circle className="art-point-halo" cx="385" cy="91" r="13" />
+                <g className="art-candles">
+                  <path d="M105 85V145M95 102H115V128H95Z M155 65V130M145 82H165V111H145Z M205 95V160M195 112H215V140H195Z M255 45V112M245 63H265V91H245Z M305 72V132M295 88H315V116H295Z M355 30V96M345 47H365V76H345Z" />
+                </g>
+              </svg>
+              <div className="art-caption"><span className="art-pulse" /> SIGNAL, WITH CONTEXT <span>ARPHAX / 01</span></div>
+            </div>
             <div className="aside-copy">
               <span className="aside-kicker">THE ARPHAXTRADE APPROACH</span>
               <h2>Less noise.<br /><em>More conviction.</em></h2>
@@ -217,6 +245,11 @@ export default function Home() {
               <p className="eyebrow">INDIA EQUITIES <span>·</span> RESEARCH WORKSPACE</p>
               <h1>{tab === "Overview" ? "Good to see you." : tab}</h1>
               <p className="page-subtitle">A clear view of your research, model outputs and portfolio risk.</p>
+            </div>
+            <div className="heading-art" aria-hidden="true">
+              <span className="heading-art-label">RESEARCH IN MOTION</span>
+              <svg viewBox="0 0 220 72"><path d="M2 58H218M2 36H218M2 14H218" /><path className="heading-trace" d="M3 54 L27 48 L44 52 L67 30 L87 38 L111 18 L132 29 L154 12 L174 22 L196 7 L217 13" /><circle cx="196" cy="7" r="3" /></svg>
+              <span className="heading-art-foot">DISCIPLINE OVER NOISE</span>
             </div>
             <button className="refresh-button" onClick={() => void refresh()} disabled={loading}>
               <RefreshCw size={16} className={loading ? "spin" : ""} />
